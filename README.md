@@ -82,6 +82,8 @@ The implemented visitor path is:
 
 The music box opens a native modal dialog. It can be dismissed with its return button, Escape, or the dialog backdrop; focus returns to the object that opened it.
 
+The music box uses Spotify’s official player, artwork, and track link. Playback may be a preview depending on the listener’s account and Spotify’s availability; any duration or seeking Spotify supports is shown within its player. The project contains no separate full-length audio file, so **Listen on Spotify** is the route to the complete track when available. The artwork URL and player links are configured under `interactiveObjects.musicBox.spotify` in `js/content.js`.
+
 The Unwritten Pages/journal has placeholder data in `js/content.js`, but it does not currently have a rendered scene or a navigation path. It is not part of the visitor flow.
 
 ## Where to make changes
@@ -89,6 +91,7 @@ The Unwritten Pages/journal has placeholder data in `js/content.js`, but it does
 | Feature | File(s) | Notes |
 | --- | --- | --- |
 | Christmas letter and music-box wording | `js/content.js` | Update the existing content values. Keep the letter wording and paragraph order intentional. |
+| Music-box artwork and Spotify links | `js/content.js` | Keep the official artwork, embed, and full-track URL together under `interactiveObjects.musicBox.spotify`. |
 | Opening and chapter copy, labels, and status messages | `js/content.js` | Text and accessible labels are keyed under `opening`, `chapters`, `interactiveObjects`, `hiddenMessages`, and `ui`. |
 | Page structure and scene markup | `index.html` | Contains the opening, room, letter, signature, and music-box dialog. Keep IDs referenced by JavaScript and ARIA attributes consistent. |
 | Snow, distant lights, fireplace glow, and room artwork styling | `css/style.css` | The atmospheric layers and CSS keyframes are near the start of the stylesheet; the room scene and object styles follow. Room illustrations are inline SVG in `index.html`. |

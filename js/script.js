@@ -88,13 +88,14 @@ const objectReveal = document.querySelector("#object-reveal");
 const revealObject = document.querySelector("#reveal-object");
 const revealTitle = document.querySelector("#reveal-title");
 const revealDescription = document.querySelector("#reveal-description");
-const revealMessage = document.querySelector("#reveal-message");
 const revealReturnButton = document.querySelector(".object-reveal__return");
 const spotifyNowPlaying = document.querySelector("#spotify-now-playing");
+const spotifyArtwork = document.querySelector("#spotify-artwork");
+const spotifyArtworkFallback = document.querySelector("#spotify-artwork-fallback");
 const spotifyEmbed = document.querySelector("#spotify-embed");
 const spotifyFallback = document.querySelector("#spotify-fallback");
-const spotifyFallbackMessage = document.querySelector("#spotify-fallback-message");
 const spotifyOpenLink = document.querySelector("#spotify-open-link");
+const spotifyOpenLabel = document.querySelector("#spotify-open-label");
 const letterJourney = document.querySelector("#letter-journey");
 const letterInvitation = document.querySelector(".letter-invitation");
 const sealedEnvelope = document.querySelector(".sealed-envelope");
@@ -408,10 +409,6 @@ function openObject(objectId, button) {
     `interactiveObjects.${contentKey}.description`,
     `[Add a description of this interactive object in js/content.js]`,
   );
-  revealMessage.textContent = getContentText(
-    `hiddenMessages.${contentKey}`,
-    `[Add a hidden message for ${label} in js/content.js]`,
-  );
   spotifyNowPlaying.hidden = objectId !== "music-box";
   objectReveal.classList.toggle("object-reveal--music", objectId === "music-box");
   let spotifyEmbedUrl = null;
@@ -424,19 +421,28 @@ function openObject(objectId, button) {
       "interactiveObjects.musicBox.spotify.trackUrl",
       "https://open.spotify.com/track/4LRPiXqCikLlN15c3yImP7",
     );
+    const coverUrl = findContentValue("interactiveObjects.musicBox.spotify.coverUrl");
+    const hasCover = typeof coverUrl === "string" && Boolean(coverUrl.trim());
     spotifyEmbed.title = getContentText(
       "interactiveObjects.musicBox.spotify.iframeLabel",
       "Spotify player for As It Was by Harry Styles",
     );
-    spotifyFallbackMessage.textContent = getContentText(
+    spotifyFallback.textContent = getContentText(
       "interactiveObjects.musicBox.spotify.fallbackMessage",
-      "Spotify couldn't load. Continue listening on Spotify.",
+      "Spotify couldn't load. Listen to the full track on Spotify.",
     );
-    spotifyOpenLink.textContent = getContentText(
+    spotifyOpenLabel.textContent = getContentText(
       "interactiveObjects.musicBox.spotify.openLabel",
-      "Open in Spotify",
+      "Listen on Spotify",
     );
     spotifyOpenLink.href = trackUrl;
+    spotifyArtwork.alt = `Cover art for ${revealTitle.textContent} by ${revealDescription.textContent}`;
+    spotifyArtwork.removeAttribute("src");
+    spotifyArtwork.hidden = !hasCover;
+    spotifyArtworkFallback.hidden = Boolean(hasCover);
+    if (hasCover) {
+      spotifyArtwork.src = coverUrl;
+    }
     spotifyFallback.hidden = true;
     spotifyEmbed.dataset.loaded = "false";
     clearTimeout(spotifyFallbackTimer);
@@ -451,7 +457,7 @@ function openObject(objectId, button) {
       spotifyEmbed.src = spotifyEmbedUrl;
       spotifyFallbackTimer = window.setTimeout(() => {
         if (spotifyEmbed.dataset.loaded !== "true") showSpotifyFallback();
-      }, 8000);
+      }, 12000);
     });
   }
 }
@@ -468,6 +474,9 @@ function stopSpotifyPlayer() {
   spotifyEmbed.hidden = false;
   spotifyFallback.hidden = true;
   spotifyEmbed.dataset.loaded = "false";
+  spotifyArtwork.removeAttribute("src");
+  spotifyArtwork.hidden = true;
+  spotifyArtworkFallback.hidden = true;
   spotifyNowPlaying.hidden = true;
   objectReveal.classList.remove("object-reveal--music");
 }
@@ -539,6 +548,10 @@ spotifyEmbed.addEventListener("load", () => {
 });
 
 spotifyEmbed.addEventListener("error", showSpotifyFallback);
+spotifyArtwork.addEventListener("error", () => {
+  spotifyArtwork.hidden = true;
+  spotifyArtworkFallback.hidden = false;
+});
 window.addEventListener("offline", showSpotifyFallback);
 
 document.addEventListener("keydown", (event) => {

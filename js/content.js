@@ -80,9 +80,10 @@ window.BETWEEN_THE_LINES_CONTENT = {
       spotify: {
         embedUrl: "https://open.spotify.com/embed/track/4LRPiXqCikLlN15c3yImP7",
         trackUrl: "https://open.spotify.com/track/4LRPiXqCikLlN15c3yImP7",
+        coverUrl: "https://i.scdn.co/image/ab67616d00001e02b46f74097655d7f353caab14",
         iframeLabel: "Spotify player for As It Was by Harry Styles",
-        fallbackMessage: "Spotify couldn't load. Continue listening on Spotify.",
-        openLabel: "Open in Spotify",
+        fallbackMessage: "Spotify couldn't load. Listen to the full track on Spotify.",
+        openLabel: "Listen on Spotify",
       },
     },
   },

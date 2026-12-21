@@ -9,9 +9,9 @@
       content="Between the Lines — a Christmas 2026 friendship experience."
     >
     <title>Between the Lines — Christmas 2026</title>
-    <link rel="stylesheet" href="css/style.css">
-    <script src="js/content.js?v=20261221" defer></script>
-    <script src="js/script.js" defer></script>
+    <link rel="stylesheet" href="css/style.css?v=20261221-music-2">
+    <script src="js/content.js?v=20261221-music-2" defer></script>
+    <script src="js/script.js?v=20261221-music-2" defer></script>
   </head>
   <body>
     <main class="opening" id="opening">
@@ -171,31 +171,42 @@
         </div>
       </section>
 
-      <dialog class="object-reveal" id="object-reveal" aria-labelledby="reveal-title" aria-describedby="reveal-description reveal-message">
+      <dialog class="object-reveal" id="object-reveal" aria-labelledby="reveal-title" aria-describedby="reveal-description">
         <div class="object-reveal__content">
-          <p class="object-reveal__eyebrow" id="reveal-object"></p>
-          <h2 id="reveal-title"></h2>
-          <p class="object-reveal__description" id="reveal-description"></p>
-          <p class="object-reveal__message" id="reveal-message"></p>
           <div class="spotify-now-playing" id="spotify-now-playing" hidden>
             <div class="spotify-now-playing__header">
-              <span class="spotify-now-playing__eyebrow">Official Spotify player</span>
+              <span class="spotify-now-playing__eyebrow" id="reveal-object"></span>
               <span class="spotify-now-playing__brand">
                 <span class="spotify-now-playing__brand-mark" aria-hidden="true"></span>
                 Spotify
               </span>
             </div>
-            <iframe
-              class="spotify-now-playing__embed"
-              id="spotify-embed"
-              title="Spotify player for As It Was by Harry Styles"
-              loading="lazy"
-              allow="clipboard-write; encrypted-media; fullscreen; picture-in-picture"
-              referrerpolicy="strict-origin-when-cross-origin"
-            ></iframe>
-            <div class="spotify-now-playing__fallback" id="spotify-fallback" hidden>
-              <p id="spotify-fallback-message">Spotify couldn't load. Continue listening on Spotify.</p>
-              <a id="spotify-open-link" href="https://open.spotify.com/track/4LRPiXqCikLlN15c3yImP7" target="_blank" rel="noopener noreferrer">Open in Spotify</a>
+            <div class="spotify-now-playing__layout">
+              <div class="spotify-now-playing__artwork">
+                <img class="spotify-now-playing__cover" id="spotify-artwork" alt="" decoding="async">
+                <div class="spotify-now-playing__artwork-fallback" id="spotify-artwork-fallback" aria-hidden="true" hidden>
+                  <span>BTL</span>
+                </div>
+              </div>
+              <div class="spotify-now-playing__track">
+                <p class="spotify-now-playing__context">A song for the quiet moments</p>
+                <h2 class="spotify-now-playing__title" id="reveal-title"></h2>
+                <p class="spotify-now-playing__artist" id="reveal-description"></p>
+              </div>
+              <iframe
+                class="spotify-now-playing__embed"
+                id="spotify-embed"
+                title="Spotify player for As It Was by Harry Styles"
+                loading="lazy"
+                allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
+                referrerpolicy="strict-origin-when-cross-origin"
+              ></iframe>
+              <p class="spotify-now-playing__fallback" id="spotify-fallback" role="status" hidden>
+                Spotify couldn't load. Listen to the full track on Spotify.
+              </p>
+              <a class="spotify-now-playing__full-track" id="spotify-open-link" href="https://open.spotify.com/track/4LRPiXqCikLlN15c3yImP7" target="_blank" rel="noopener noreferrer">
+                <span id="spotify-open-label">Listen on Spotify</span><span aria-hidden="true">↗</span>
+              </a>
             </div>
           </div>
           <button class="object-reveal__return" type="button" autofocus data-content-key="ui.dialogReturn" data-content-fallback="Return to the room">Return to the room</button>
