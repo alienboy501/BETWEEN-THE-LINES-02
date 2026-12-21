@@ -74,13 +74,20 @@ window.BETWEEN_THE_LINES_CONTENT = {
     musicBox: {
       label: "Music box",
       accessibleLabel: "Open the music box",
-      revealLabel: "the music box",
-      title: "I hope You will always be ok",
-      description: "Thank u for everything u have done with me.",
+      revealLabel: "Now Playing",
+      title: "her",
+      description: "JVKE",
+      spotify: {
+        embedUrl: "https://open.spotify.com/embed/track/6G9YlbU3ByPJQvOFDRdwyM?utm_source=generator",
+        trackUrl: "https://open.spotify.com/track/6G9YlbU3ByPJQvOFDRdwyM",
+        iframeLabel: "Spotify player for her by JVKE",
+        fallbackMessage: "Spotify couldn't load. Continue listening on Spotify.",
+        openLabel: "Open in Spotify",
+      },
     },
   },
   hiddenMessages: {
-    musicBox: "I will never forget you. I will always be with u even if we may seem far away from each other.I pray that our stories my meet again.",
+    musicBox: "Official Spotify track — press play to listen.",
   },
   ui: {
     homeLabel: "Between the Lines, home",

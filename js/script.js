@@ -90,6 +90,11 @@ const revealTitle = document.querySelector("#reveal-title");
 const revealDescription = document.querySelector("#reveal-description");
 const revealMessage = document.querySelector("#reveal-message");
 const revealReturnButton = document.querySelector(".object-reveal__return");
+const spotifyNowPlaying = document.querySelector("#spotify-now-playing");
+const spotifyEmbed = document.querySelector("#spotify-embed");
+const spotifyFallback = document.querySelector("#spotify-fallback");
+const spotifyFallbackMessage = document.querySelector("#spotify-fallback-message");
+const spotifyOpenLink = document.querySelector("#spotify-open-link");
 const letterJourney = document.querySelector("#letter-journey");
 const letterInvitation = document.querySelector(".letter-invitation");
 const sealedEnvelope = document.querySelector(".sealed-envelope");
@@ -108,6 +113,7 @@ const storyState = {
 let objectToReturnTo = null;
 let roomEnvelopeToReturnTo = null;
 let isClosingReveal = false;
+let spotifyFallbackTimer = null;
 
 function prefersReducedMotion() {
   return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -406,7 +412,53 @@ function openObject(objectId, button) {
     `hiddenMessages.${contentKey}`,
     `[Add a hidden message for ${label} in js/content.js]`,
   );
+  spotifyNowPlaying.hidden = objectId !== "music-box";
+  objectReveal.classList.toggle("object-reveal--music", objectId === "music-box");
+  if (objectId === "music-box") {
+    const embedUrl = getContentText(
+      "interactiveObjects.musicBox.spotify.embedUrl",
+      "https://open.spotify.com/embed/track/6G9YlbU3ByPJQvOFDRdwyM?utm_source=generator",
+    );
+    const trackUrl = getContentText(
+      "interactiveObjects.musicBox.spotify.trackUrl",
+      "https://open.spotify.com/track/6G9YlbU3ByPJQvOFDRdwyM",
+    );
+    spotifyEmbed.title = getContentText(
+      "interactiveObjects.musicBox.spotify.iframeLabel",
+      "Spotify player for her by JVKE",
+    );
+    spotifyFallbackMessage.textContent = getContentText(
+      "interactiveObjects.musicBox.spotify.fallbackMessage",
+      "Spotify couldn't load. Continue listening on Spotify.",
+    );
+    spotifyOpenLink.textContent = getContentText(
+      "interactiveObjects.musicBox.spotify.openLabel",
+      "Open in Spotify",
+    );
+    spotifyOpenLink.href = trackUrl;
+    spotifyFallback.hidden = true;
+    spotifyEmbed.dataset.loaded = "false";
+    spotifyEmbed.src = embedUrl;
+    clearTimeout(spotifyFallbackTimer);
+    spotifyFallbackTimer = window.setTimeout(() => {
+      if (spotifyEmbed.dataset.loaded !== "true") showSpotifyFallback();
+    }, 8000);
+  }
   objectReveal.showModal();
+}
+
+function showSpotifyFallback() {
+  spotifyFallback.hidden = false;
+  spotifyEmbed.hidden = true;
+}
+
+function stopSpotifyPlayer() {
+  clearTimeout(spotifyFallbackTimer);
+  spotifyFallbackTimer = null;
+  spotifyEmbed.removeAttribute("src");
+  spotifyEmbed.hidden = false;
+  spotifyFallback.hidden = true;
+  spotifyEmbed.dataset.loaded = "false";
 }
 
 function closeObjectReveal() {
@@ -448,6 +500,7 @@ objectReveal.addEventListener("close", () => {
   isClosingReveal = false;
   if (!returnTarget) return;
 
+  stopSpotifyPlayer();
   returnTarget.setAttribute("aria-expanded", "false");
   const contentKey = returnTarget.dataset.object === "music-box"
     ? "musicBox"
@@ -465,6 +518,17 @@ objectReveal.addEventListener("close", () => {
 objectReveal.addEventListener("click", (event) => {
   if (event.target === objectReveal) closeObjectReveal();
 });
+
+spotifyEmbed.addEventListener("load", () => {
+  clearTimeout(spotifyFallbackTimer);
+  spotifyFallbackTimer = null;
+  spotifyEmbed.dataset.loaded = "true";
+  spotifyEmbed.hidden = false;
+  spotifyFallback.hidden = true;
+});
+
+spotifyEmbed.addEventListener("error", showSpotifyFallback);
+window.addEventListener("offline", showSpotifyFallback);
 
 document.addEventListener("keydown", (event) => {
   if (event.key !== "Escape" || !objectReveal.open) return;
