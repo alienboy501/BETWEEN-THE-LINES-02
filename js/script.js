@@ -93,6 +93,9 @@ const spotifyNowPlaying = document.querySelector("#spotify-now-playing");
 const spotifyArtwork = document.querySelector("#spotify-artwork");
 const spotifyArtworkFallback = document.querySelector("#spotify-artwork-fallback");
 const spotifyEmbed = document.querySelector("#spotify-embed");
+const spotifyStatus = document.querySelector("#spotify-status");
+const spotifyProgress = document.querySelector("#spotify-progress");
+const spotifyTime = document.querySelector("#spotify-time");
 const spotifyFallback = document.querySelector("#spotify-fallback");
 const spotifyOpenLink = document.querySelector("#spotify-open-link");
 const spotifyOpenLabel = document.querySelector("#spotify-open-label");
@@ -114,10 +117,148 @@ const storyState = {
 let objectToReturnTo = null;
 let roomEnvelopeToReturnTo = null;
 let isClosingReveal = false;
-let spotifyFallbackTimer = null;
+const spotifyTrackUri = getContentText(
+  "interactiveObjects.musicBox.spotify.uri",
+  "spotify:track:4LRPiXqCikLlN15c3yImP7",
+);
+const spotifyIframeApiUrl = "https://open.spotify.com/embed/iframe-api/v1";
+let spotifyIframeApi = null;
+let spotifyController = null;
+let isSpotifyApiLoading = false;
+let spotifyDuration = 0;
+let spotifyApiTimeout = null;
 
 function prefersReducedMotion() {
   return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+
+function formatPlaybackTime(milliseconds) {
+  const totalSeconds = Math.floor(milliseconds / 1000);
+  const minutes = Math.floor(totalSeconds / 60);
+  const seconds = totalSeconds % 60;
+  return `${minutes}:${String(seconds).padStart(2, "0")}`;
+}
+
+function updateSpotifyPlayback({ duration, position }) {
+  if (!spotifyController) return;
+
+  if (Number.isFinite(duration) && duration > 0) {
+    spotifyDuration = duration;
+    spotifyProgress.max = String(duration);
+    spotifyProgress.disabled = false;
+  }
+
+  const safePosition = Number.isFinite(position)
+    ? Math.max(0, Math.min(position, spotifyDuration))
+    : 0;
+  spotifyProgress.value = String(safePosition);
+  spotifyProgress.style.setProperty(
+    "--progress",
+    `${spotifyDuration ? (safePosition / spotifyDuration) * 100 : 0}%`,
+  );
+  spotifyTime.textContent = spotifyDuration
+    ? `${formatPlaybackTime(safePosition)} / ${formatPlaybackTime(spotifyDuration)}`
+    : "--:-- / --:--";
+  spotifyProgress.setAttribute(
+    "aria-valuetext",
+    spotifyDuration
+      ? `${formatPlaybackTime(safePosition)} of ${formatPlaybackTime(spotifyDuration)}`
+      : "Playback duration unavailable",
+  );
+}
+
+function resetSpotifyPlayback() {
+  spotifyDuration = 0;
+  spotifyProgress.max = "0";
+  spotifyProgress.value = "0";
+  spotifyProgress.disabled = true;
+  spotifyProgress.style.setProperty("--progress", "0%");
+  spotifyProgress.setAttribute("aria-valuetext", "Playback duration unavailable");
+  spotifyTime.textContent = "--:-- / --:--";
+}
+
+function createSpotifyController() {
+  if (
+    !spotifyIframeApi
+    || spotifyController
+    || !objectReveal.open
+    || objectToReturnTo?.dataset.object !== "music-box"
+  ) {
+    return;
+  }
+
+  const controllerTarget = document.createElement("div");
+  spotifyEmbed.replaceChildren(controllerTarget);
+  spotifyIframeApi.createController(
+    controllerTarget,
+    { uri: spotifyTrackUri, width: "100%", height: 152 },
+    (controller) => {
+      if (!objectReveal.open || objectToReturnTo?.dataset.object !== "music-box") {
+        controller.pause();
+        controller.destroy();
+        return;
+      }
+
+      spotifyController = controller;
+      spotifyEmbed.querySelector("iframe")?.setAttribute(
+        "title",
+        getContentText(
+          "interactiveObjects.musicBox.spotify.iframeLabel",
+          "Spotify player for As It Was by Harry Styles",
+        ),
+      );
+      controller.addListener("ready", () => {
+        if (spotifyController !== controller) return;
+        spotifyStatus.hidden = true;
+        spotifyFallback.hidden = true;
+      });
+      controller.addListener("playback_update", (event) => {
+        if (spotifyController !== controller) return;
+        updateSpotifyPlayback(event.data);
+      });
+    },
+  );
+}
+
+function loadSpotifyPlayer() {
+  resetSpotifyPlayback();
+  spotifyFallback.hidden = true;
+  spotifyStatus.textContent = "Loading Spotify player…";
+  spotifyStatus.hidden = false;
+
+  if (spotifyIframeApi) {
+    createSpotifyController();
+    return;
+  }
+  if (isSpotifyApiLoading) return;
+
+  isSpotifyApiLoading = true;
+  window.onSpotifyIframeApiReady = (iframeApi) => {
+    clearTimeout(spotifyApiTimeout);
+    spotifyApiTimeout = null;
+    spotifyIframeApi = iframeApi;
+    isSpotifyApiLoading = false;
+    createSpotifyController();
+  };
+
+  const apiScript = document.createElement("script");
+  apiScript.src = spotifyIframeApiUrl;
+  apiScript.async = true;
+  apiScript.addEventListener("error", () => {
+    clearTimeout(spotifyApiTimeout);
+    spotifyApiTimeout = null;
+    isSpotifyApiLoading = false;
+    spotifyFallback.hidden = false;
+    spotifyStatus.hidden = true;
+  }, { once: true });
+  document.head.append(apiScript);
+  spotifyApiTimeout = window.setTimeout(() => {
+    if (spotifyIframeApi || !isSpotifyApiLoading) return;
+
+    isSpotifyApiLoading = false;
+    spotifyFallback.hidden = false;
+    spotifyStatus.hidden = true;
+  }, 12000);
 }
 
 function transitionToChapter(chapterId) {
@@ -409,24 +550,16 @@ function openObject(objectId, button) {
     `interactiveObjects.${contentKey}.description`,
     `[Add a description of this interactive object in js/content.js]`,
   );
-  spotifyNowPlaying.hidden = objectId !== "music-box";
-  objectReveal.classList.toggle("object-reveal--music", objectId === "music-box");
-  let spotifyEmbedUrl = null;
-  if (objectId === "music-box") {
-    const embedUrl = getContentText(
-      "interactiveObjects.musicBox.spotify.embedUrl",
-      "https://open.spotify.com/embed/track/4LRPiXqCikLlN15c3yImP7",
-    );
+  const isMusicBox = objectId === "music-box";
+  spotifyNowPlaying.hidden = !isMusicBox;
+  objectReveal.classList.toggle("object-reveal--music", isMusicBox);
+  if (isMusicBox) {
     const trackUrl = getContentText(
       "interactiveObjects.musicBox.spotify.trackUrl",
       "https://open.spotify.com/track/4LRPiXqCikLlN15c3yImP7",
     );
     const coverUrl = findContentValue("interactiveObjects.musicBox.spotify.coverUrl");
     const hasCover = typeof coverUrl === "string" && Boolean(coverUrl.trim());
-    spotifyEmbed.title = getContentText(
-      "interactiveObjects.musicBox.spotify.iframeLabel",
-      "Spotify player for As It Was by Harry Styles",
-    );
     spotifyFallback.textContent = getContentText(
       "interactiveObjects.musicBox.spotify.fallbackMessage",
       "Spotify couldn't load. Listen to the full track on Spotify.",
@@ -444,41 +577,9 @@ function openObject(objectId, button) {
       spotifyArtwork.src = coverUrl;
     }
     spotifyFallback.hidden = true;
-    spotifyEmbed.dataset.loaded = "false";
-    clearTimeout(spotifyFallbackTimer);
-    spotifyEmbed.hidden = false;
-    spotifyEmbedUrl = embedUrl;
   }
   objectReveal.showModal();
-  if (spotifyEmbedUrl) {
-    window.requestAnimationFrame(() => {
-      if (!objectReveal.open || objectToReturnTo !== button) return;
-
-      spotifyEmbed.src = spotifyEmbedUrl;
-      spotifyFallbackTimer = window.setTimeout(() => {
-        if (spotifyEmbed.dataset.loaded !== "true") showSpotifyFallback();
-      }, 12000);
-    });
-  }
-}
-
-function showSpotifyFallback() {
-  spotifyFallback.hidden = false;
-  spotifyEmbed.hidden = true;
-}
-
-function stopSpotifyPlayer() {
-  clearTimeout(spotifyFallbackTimer);
-  spotifyFallbackTimer = null;
-  spotifyEmbed.removeAttribute("src");
-  spotifyEmbed.hidden = false;
-  spotifyFallback.hidden = true;
-  spotifyEmbed.dataset.loaded = "false";
-  spotifyArtwork.removeAttribute("src");
-  spotifyArtwork.hidden = true;
-  spotifyArtworkFallback.hidden = true;
-  spotifyNowPlaying.hidden = true;
-  objectReveal.classList.remove("object-reveal--music");
+  if (isMusicBox) loadSpotifyPlayer();
 }
 
 function closeObjectReveal() {
@@ -515,12 +616,26 @@ objectReveal.addEventListener("cancel", () => {
 });
 
 objectReveal.addEventListener("close", () => {
+  clearTimeout(spotifyApiTimeout);
+  spotifyApiTimeout = null;
+  if (!spotifyIframeApi) isSpotifyApiLoading = false;
+  if (spotifyController) {
+    spotifyController.pause();
+    spotifyController.destroy();
+    spotifyController = null;
+  }
+  spotifyEmbed.replaceChildren();
+  resetSpotifyPlayback();
+  spotifyStatus.hidden = true;
+  spotifyFallback.hidden = true;
+  spotifyNowPlaying.hidden = true;
+  objectReveal.classList.remove("object-reveal--music");
+
   const returnTarget = objectToReturnTo;
   objectToReturnTo = null;
   isClosingReveal = false;
   if (!returnTarget) return;
 
-  stopSpotifyPlayer();
   returnTarget.setAttribute("aria-expanded", "false");
   const contentKey = returnTarget.dataset.object === "music-box"
     ? "musicBox"
@@ -535,24 +650,30 @@ objectReveal.addEventListener("close", () => {
   returnTarget.focus({ preventScroll: true });
 });
 
+spotifyProgress.addEventListener("input", () => {
+  const position = Number(spotifyProgress.value);
+  spotifyProgress.style.setProperty(
+    "--progress",
+    `${spotifyDuration ? (position / spotifyDuration) * 100 : 0}%`,
+  );
+  spotifyTime.textContent = `${formatPlaybackTime(position)} / ${formatPlaybackTime(spotifyDuration)}`;
+});
+
+spotifyProgress.addEventListener("change", () => {
+  if (spotifyController && spotifyDuration) {
+    const position = Number(spotifyProgress.value);
+    spotifyController.seek(Math.round(position / 1000));
+  }
+});
+
 objectReveal.addEventListener("click", (event) => {
   if (event.target === objectReveal) closeObjectReveal();
 });
 
-spotifyEmbed.addEventListener("load", () => {
-  clearTimeout(spotifyFallbackTimer);
-  spotifyFallbackTimer = null;
-  spotifyEmbed.dataset.loaded = "true";
-  spotifyEmbed.hidden = false;
-  spotifyFallback.hidden = true;
-});
-
-spotifyEmbed.addEventListener("error", showSpotifyFallback);
 spotifyArtwork.addEventListener("error", () => {
   spotifyArtwork.hidden = true;
   spotifyArtworkFallback.hidden = false;
 });
-window.addEventListener("offline", showSpotifyFallback);
 
 document.addEventListener("keydown", (event) => {
   if (event.key !== "Escape" || !objectReveal.open) return;

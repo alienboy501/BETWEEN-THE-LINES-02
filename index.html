@@ -9,9 +9,9 @@
       content="Between the Lines — a Christmas 2026 friendship experience."
     >
     <title>Between the Lines — Christmas 2026</title>
-    <link rel="stylesheet" href="css/style.css?v=20261221-music-2">
-    <script src="js/content.js?v=20261221-music-2" defer></script>
-    <script src="js/script.js?v=20261221-music-2" defer></script>
+    <link rel="stylesheet" href="css/style.css?v=20261221-music-3">
+    <script src="js/content.js?v=20261221-music-3" defer></script>
+    <script src="js/script.js?v=20261221-music-3" defer></script>
   </head>
   <body>
     <main class="opening" id="opening">
@@ -193,14 +193,23 @@
                 <h2 class="spotify-now-playing__title" id="reveal-title"></h2>
                 <p class="spotify-now-playing__artist" id="reveal-description"></p>
               </div>
-              <iframe
-                class="spotify-now-playing__embed"
-                id="spotify-embed"
-                title="Spotify player for As It Was by Harry Styles"
-                loading="lazy"
-                allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
-                referrerpolicy="strict-origin-when-cross-origin"
-              ></iframe>
+              <div class="spotify-now-playing__embed" id="spotify-embed"></div>
+              <p class="spotify-now-playing__status" id="spotify-status" role="status" hidden></p>
+              <div class="spotify-player__controls" role="group" aria-label="Track progress">
+                <label class="sr-only" for="spotify-progress">Track progress</label>
+                <input
+                  class="spotify-player__progress"
+                  id="spotify-progress"
+                  type="range"
+                  min="0"
+                  max="0"
+                  value="0"
+                  step="1"
+                  aria-valuetext="Playback duration unavailable"
+                  disabled
+                >
+                <span class="spotify-player__time" id="spotify-time" aria-live="off">--:-- / --:--</span>
+              </div>
               <p class="spotify-now-playing__fallback" id="spotify-fallback" role="status" hidden>
                 Spotify couldn't load. Listen to the full track on Spotify.
               </p>

@@ -78,6 +78,7 @@ window.BETWEEN_THE_LINES_CONTENT = {
       title: "As It Was",
       description: "Harry Styles",
       spotify: {
+        uri: "spotify:track:4LRPiXqCikLlN15c3yImP7",
         embedUrl: "https://open.spotify.com/embed/track/4LRPiXqCikLlN15c3yImP7",
         trackUrl: "https://open.spotify.com/track/4LRPiXqCikLlN15c3yImP7",
         coverUrl: "https://i.scdn.co/image/ab67616d00001e02b46f74097655d7f353caab14",
