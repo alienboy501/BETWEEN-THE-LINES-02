@@ -414,18 +414,19 @@ function openObject(objectId, button) {
   );
   spotifyNowPlaying.hidden = objectId !== "music-box";
   objectReveal.classList.toggle("object-reveal--music", objectId === "music-box");
+  let spotifyEmbedUrl = null;
   if (objectId === "music-box") {
     const embedUrl = getContentText(
       "interactiveObjects.musicBox.spotify.embedUrl",
-      "https://open.spotify.com/embed/track/6G9YlbU3ByPJQvOFDRdwyM?utm_source=generator",
+      "https://open.spotify.com/embed/track/4LRPiXqCikLlN15c3yImP7",
     );
     const trackUrl = getContentText(
       "interactiveObjects.musicBox.spotify.trackUrl",
-      "https://open.spotify.com/track/6G9YlbU3ByPJQvOFDRdwyM",
+      "https://open.spotify.com/track/4LRPiXqCikLlN15c3yImP7",
     );
     spotifyEmbed.title = getContentText(
       "interactiveObjects.musicBox.spotify.iframeLabel",
-      "Spotify player for her by JVKE",
+      "Spotify player for As It Was by Harry Styles",
     );
     spotifyFallbackMessage.textContent = getContentText(
       "interactiveObjects.musicBox.spotify.fallbackMessage",
@@ -438,13 +439,21 @@ function openObject(objectId, button) {
     spotifyOpenLink.href = trackUrl;
     spotifyFallback.hidden = true;
     spotifyEmbed.dataset.loaded = "false";
-    spotifyEmbed.src = embedUrl;
     clearTimeout(spotifyFallbackTimer);
-    spotifyFallbackTimer = window.setTimeout(() => {
-      if (spotifyEmbed.dataset.loaded !== "true") showSpotifyFallback();
-    }, 8000);
+    spotifyEmbed.hidden = false;
+    spotifyEmbedUrl = embedUrl;
   }
   objectReveal.showModal();
+  if (spotifyEmbedUrl) {
+    window.requestAnimationFrame(() => {
+      if (!objectReveal.open || objectToReturnTo !== button) return;
+
+      spotifyEmbed.src = spotifyEmbedUrl;
+      spotifyFallbackTimer = window.setTimeout(() => {
+        if (spotifyEmbed.dataset.loaded !== "true") showSpotifyFallback();
+      }, 8000);
+    });
+  }
 }
 
 function showSpotifyFallback() {
@@ -459,6 +468,8 @@ function stopSpotifyPlayer() {
   spotifyEmbed.hidden = false;
   spotifyFallback.hidden = true;
   spotifyEmbed.dataset.loaded = "false";
+  spotifyNowPlaying.hidden = true;
+  objectReveal.classList.remove("object-reveal--music");
 }
 
 function closeObjectReveal() {
