@@ -63,6 +63,7 @@ window.BETWEEN_THE_LINES_CONTENT = {
       number: "06",
       title: "The Signature",
       closingMessage: "Perhaps someday, you'll understand everything I left between the lines.",
+      finalMessage: "Until our stories meet again.",
     },
   },
   interactiveObjects: {
@@ -74,22 +75,20 @@ window.BETWEEN_THE_LINES_CONTENT = {
     musicBox: {
       label: "Music box",
       accessibleLabel: "Open the music box",
-      revealLabel: "Now Playing",
+      revealLabel: "Selected track",
       title: "As It Was",
       description: "Harry Styles",
-      spotify: {
-        uri: "spotify:track:4LRPiXqCikLlN15c3yImP7",
-        embedUrl: "https://open.spotify.com/embed/track/4LRPiXqCikLlN15c3yImP7",
-        trackUrl: "https://open.spotify.com/track/4LRPiXqCikLlN15c3yImP7",
+      youtube: {
+        title: "As It Was",
+        artist: "Harry Styles",
+        videoId: "H5v3kku4y6Q",
         coverUrl: "https://i.scdn.co/image/ab67616d00001e02b46f74097655d7f353caab14",
-        iframeLabel: "Spotify player for As It Was by Harry Styles",
-        fallbackMessage: "Spotify couldn't load. Listen to the full track on Spotify.",
-        openLabel: "Listen on Spotify",
+        iframeLabel: "YouTube player for As It Was by Harry Styles",
       },
     },
   },
   hiddenMessages: {
-    musicBox: "Official Spotify track — press play to listen.",
+    musicBox: "Official YouTube player — press play to listen.",
   },
   ui: {
     homeLabel: "Between the Lines, home",

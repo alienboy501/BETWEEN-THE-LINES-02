@@ -88,17 +88,17 @@ const objectReveal = document.querySelector("#object-reveal");
 const revealObject = document.querySelector("#reveal-object");
 const revealTitle = document.querySelector("#reveal-title");
 const revealDescription = document.querySelector("#reveal-description");
+const revealMessage = document.querySelector("#reveal-message");
+const youtubePlayerCard = document.querySelector("#youtube-player");
+const youtubeEmbed = document.querySelector("#youtube-embed");
+const youtubeStatus = document.querySelector("#youtube-status");
+const youtubeProgress = document.querySelector("#youtube-progress");
+const youtubeTime = document.querySelector("#youtube-time");
+const youtubeTrack = document.querySelector("#youtube-track");
+const youtubeArtwork = document.querySelector("#youtube-artwork");
+const youtubePlaybackState = document.querySelector(".youtube-player__now-playing");
+const youtubeFallbackLink = document.querySelector(".youtube-player__fallback");
 const revealReturnButton = document.querySelector(".object-reveal__return");
-const spotifyNowPlaying = document.querySelector("#spotify-now-playing");
-const spotifyArtwork = document.querySelector("#spotify-artwork");
-const spotifyArtworkFallback = document.querySelector("#spotify-artwork-fallback");
-const spotifyEmbed = document.querySelector("#spotify-embed");
-const spotifyStatus = document.querySelector("#spotify-status");
-const spotifyProgress = document.querySelector("#spotify-progress");
-const spotifyTime = document.querySelector("#spotify-time");
-const spotifyFallback = document.querySelector("#spotify-fallback");
-const spotifyOpenLink = document.querySelector("#spotify-open-link");
-const spotifyOpenLabel = document.querySelector("#spotify-open-label");
 const letterJourney = document.querySelector("#letter-journey");
 const letterInvitation = document.querySelector(".letter-invitation");
 const sealedEnvelope = document.querySelector(".sealed-envelope");
@@ -107,7 +107,9 @@ const letterContinue = document.querySelector(".letter-continue");
 const letterReturn = document.querySelector(".letter-return");
 const signatureLetter = document.querySelector(".signature-letter");
 const signatureInk = document.querySelector(".signature-ink");
-
+const endingScene = document.querySelector("#ending-scene");
+const endingEnvelope = document.querySelector(".closing-envelope");
+const endingMessage = document.querySelector(".ending-message");
 const storyState = {
   currentChapter: "arrival",
   isTransitioning: false,
@@ -117,147 +119,177 @@ const storyState = {
 let objectToReturnTo = null;
 let roomEnvelopeToReturnTo = null;
 let isClosingReveal = false;
-const spotifyTrackUri = getContentText(
-  "interactiveObjects.musicBox.spotify.uri",
-  "spotify:track:4LRPiXqCikLlN15c3yImP7",
+const youtubeVideoId = getContentText(
+  "interactiveObjects.musicBox.youtube.videoId",
+  "mpxEUex3dek",
 );
-const spotifyIframeApiUrl = "https://open.spotify.com/embed/iframe-api/v1";
-let spotifyIframeApi = null;
-let spotifyController = null;
-let isSpotifyApiLoading = false;
-let spotifyDuration = 0;
-let spotifyApiTimeout = null;
+const youtubeIframeApiUrl = "https://www.youtube.com/iframe_api";
+let youtubePlayer = null;
+let isYouTubeApiLoading = false;
+let youtubeDuration = 0;
+let youtubeApiTimeout = null;
+let youtubeProgressTimer = null;
 
 function prefersReducedMotion() {
   return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
-function formatPlaybackTime(milliseconds) {
-  const totalSeconds = Math.floor(milliseconds / 1000);
+function formatPlaybackTime(seconds) {
+  const totalSeconds = Math.floor(seconds);
   const minutes = Math.floor(totalSeconds / 60);
-  const seconds = totalSeconds % 60;
-  return `${minutes}:${String(seconds).padStart(2, "0")}`;
+  const remainder = totalSeconds % 60;
+  return `${minutes}:${String(remainder).padStart(2, "0")}`;
 }
 
-function updateSpotifyPlayback({ duration, position }) {
-  if (!spotifyController) return;
+function updateYouTubePlayback() {
+  if (!youtubePlayer) return;
 
+  const duration = youtubePlayer.getDuration();
+  const position = youtubePlayer.getCurrentTime();
   if (Number.isFinite(duration) && duration > 0) {
-    spotifyDuration = duration;
-    spotifyProgress.max = String(duration);
-    spotifyProgress.disabled = false;
+    youtubeDuration = duration;
+    youtubeProgress.max = String(duration);
+    youtubeProgress.disabled = false;
   }
 
   const safePosition = Number.isFinite(position)
-    ? Math.max(0, Math.min(position, spotifyDuration))
+    ? Math.max(0, Math.min(position, youtubeDuration))
     : 0;
-  spotifyProgress.value = String(safePosition);
-  spotifyProgress.style.setProperty(
+  youtubeProgress.value = String(safePosition);
+  youtubeProgress.style.setProperty(
     "--progress",
-    `${spotifyDuration ? (safePosition / spotifyDuration) * 100 : 0}%`,
+    `${youtubeDuration ? (safePosition / youtubeDuration) * 100 : 0}%`,
   );
-  spotifyTime.textContent = spotifyDuration
-    ? `${formatPlaybackTime(safePosition)} / ${formatPlaybackTime(spotifyDuration)}`
+  youtubeTime.textContent = youtubeDuration
+    ? `${formatPlaybackTime(safePosition)} / ${formatPlaybackTime(youtubeDuration)}`
     : "--:-- / --:--";
-  spotifyProgress.setAttribute(
+  youtubeProgress.setAttribute(
     "aria-valuetext",
-    spotifyDuration
-      ? `${formatPlaybackTime(safePosition)} of ${formatPlaybackTime(spotifyDuration)}`
+    youtubeDuration
+      ? `${formatPlaybackTime(safePosition)} of ${formatPlaybackTime(youtubeDuration)}`
       : "Playback duration unavailable",
   );
 }
 
-function resetSpotifyPlayback() {
-  spotifyDuration = 0;
-  spotifyProgress.max = "0";
-  spotifyProgress.value = "0";
-  spotifyProgress.disabled = true;
-  spotifyProgress.style.setProperty("--progress", "0%");
-  spotifyProgress.setAttribute("aria-valuetext", "Playback duration unavailable");
-  spotifyTime.textContent = "--:-- / --:--";
+function resetYouTubePlayback() {
+  youtubeDuration = 0;
+  youtubeProgress.max = "0";
+  youtubeProgress.value = "0";
+  youtubeProgress.disabled = true;
+  youtubeProgress.style.setProperty("--progress", "0%");
+  youtubeProgress.setAttribute("aria-valuetext", "Playback duration unavailable");
+  youtubeTime.textContent = "--:-- / --:--";
 }
 
-function createSpotifyController() {
+function createYouTubePlayer() {
   if (
-    !spotifyIframeApi
-    || spotifyController
+    !window.YT?.Player
+    || youtubePlayer
     || !objectReveal.open
     || objectToReturnTo?.dataset.object !== "music-box"
   ) {
     return;
   }
 
-  const controllerTarget = document.createElement("div");
-  spotifyEmbed.replaceChildren(controllerTarget);
-  spotifyIframeApi.createController(
-    controllerTarget,
-    { uri: spotifyTrackUri, width: "100%", height: 152 },
-    (controller) => {
-      if (!objectReveal.open || objectToReturnTo?.dataset.object !== "music-box") {
-        controller.pause();
-        controller.destroy();
-        return;
-      }
-
-      spotifyController = controller;
-      spotifyEmbed.querySelector("iframe")?.setAttribute(
-        "title",
-        getContentText(
-          "interactiveObjects.musicBox.spotify.iframeLabel",
-          "Spotify player for As It Was by Harry Styles",
-        ),
-      );
-      controller.addListener("ready", () => {
-        if (spotifyController !== controller) return;
-        spotifyStatus.hidden = true;
-        spotifyFallback.hidden = true;
-      });
-      controller.addListener("playback_update", (event) => {
-        if (spotifyController !== controller) return;
-        updateSpotifyPlayback(event.data);
-      });
-    },
+  const iframe = document.createElement("iframe");
+  const embedUrl = new URL(`https://www.youtube.com/embed/${encodeURIComponent(youtubeVideoId)}`);
+  embedUrl.searchParams.set("enablejsapi", "1");
+  embedUrl.searchParams.set("autoplay", "0");
+  embedUrl.searchParams.set("controls", "1");
+  embedUrl.searchParams.set("playsinline", "1");
+  embedUrl.searchParams.set("rel", "0");
+  if (window.location.origin !== "null") {
+    embedUrl.searchParams.set("origin", window.location.origin);
+  }
+  iframe.className = "youtube-player__frame";
+  iframe.title = getContentText(
+    "interactiveObjects.musicBox.youtube.iframeLabel",
+    "YouTube player",
   );
+  iframe.setAttribute("type", "text/html");
+  iframe.referrerPolicy = "strict-origin-when-cross-origin";
+  iframe.allow = "accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share";
+  iframe.allowFullscreen = true;
+  iframe.src = embedUrl.toString();
+  youtubeEmbed.replaceChildren(iframe);
+  youtubePlayer = new window.YT.Player(iframe, {
+    events: {
+      onReady: (event) => {
+        if (youtubePlayer !== event.target) return;
+        event.target.getIframe().title = getContentText(
+          "interactiveObjects.musicBox.youtube.iframeLabel",
+          "YouTube player",
+        );
+        event.target.getIframe().referrerPolicy = "strict-origin-when-cross-origin";
+        youtubeStatus.hidden = true;
+        youtubePlaybackState.textContent = "Ready to play";
+        updateYouTubePlayback();
+        youtubeProgressTimer = window.setInterval(updateYouTubePlayback, 500);
+      },
+      onStateChange: (event) => {
+        const states = window.YT.PlayerState;
+        if (event.data === states.PLAYING) {
+          youtubePlaybackState.textContent = "Now playing";
+        } else if (event.data === states.PAUSED) {
+          youtubePlaybackState.textContent = "Paused";
+        } else if (event.data === states.ENDED) {
+          youtubePlaybackState.textContent = "Track complete";
+        } else if (event.data === states.CUED) {
+          youtubePlaybackState.textContent = "Ready to play";
+        }
+        updateYouTubePlayback();
+      },
+      onError: (event) => {
+        if (youtubePlayer !== event.target) return;
+        if (youtubeProgressTimer !== null) {
+          clearInterval(youtubeProgressTimer);
+          youtubeProgressTimer = null;
+        }
+        youtubeStatus.textContent = "This video can't play here. Open it on YouTube instead.";
+        youtubeStatus.hidden = false;
+        youtubePlaybackState.textContent = "Unavailable";
+      },
+    },
+  });
 }
 
-function loadSpotifyPlayer() {
-  resetSpotifyPlayback();
-  spotifyFallback.hidden = true;
-  spotifyStatus.textContent = "Loading Spotify player…";
-  spotifyStatus.hidden = false;
+function loadYouTubePlayer() {
+  resetYouTubePlayback();
+  youtubeStatus.textContent = "Loading the YouTube player…";
+  youtubeStatus.hidden = false;
+  youtubePlaybackState.textContent = "Ready to play";
 
-  if (spotifyIframeApi) {
-    createSpotifyController();
+  if (window.YT?.Player) {
+    createYouTubePlayer();
     return;
   }
-  if (isSpotifyApiLoading) return;
+  if (isYouTubeApiLoading) return;
 
-  isSpotifyApiLoading = true;
-  window.onSpotifyIframeApiReady = (iframeApi) => {
-    clearTimeout(spotifyApiTimeout);
-    spotifyApiTimeout = null;
-    spotifyIframeApi = iframeApi;
-    isSpotifyApiLoading = false;
-    createSpotifyController();
+  isYouTubeApiLoading = true;
+  window.onYouTubeIframeAPIReady = () => {
+    clearTimeout(youtubeApiTimeout);
+    youtubeApiTimeout = null;
+    isYouTubeApiLoading = false;
+    createYouTubePlayer();
   };
 
   const apiScript = document.createElement("script");
-  apiScript.src = spotifyIframeApiUrl;
+  apiScript.src = youtubeIframeApiUrl;
   apiScript.async = true;
   apiScript.addEventListener("error", () => {
-    clearTimeout(spotifyApiTimeout);
-    spotifyApiTimeout = null;
-    isSpotifyApiLoading = false;
-    spotifyFallback.hidden = false;
-    spotifyStatus.hidden = true;
+    clearTimeout(youtubeApiTimeout);
+    youtubeApiTimeout = null;
+    isYouTubeApiLoading = false;
+    youtubeStatus.textContent = "The YouTube player could not load. Try opening the track on YouTube instead.";
+    youtubeStatus.hidden = false;
   }, { once: true });
   document.head.append(apiScript);
-  spotifyApiTimeout = window.setTimeout(() => {
-    if (spotifyIframeApi || !isSpotifyApiLoading) return;
+  youtubeApiTimeout = window.setTimeout(() => {
+    if (window.YT?.Player || !isYouTubeApiLoading) return;
 
-    isSpotifyApiLoading = false;
-    spotifyFallback.hidden = false;
-    spotifyStatus.hidden = true;
+    isYouTubeApiLoading = false;
+    youtubeStatus.textContent = "YouTube is taking too long to load. Try opening the track on YouTube instead.";
+    youtubeStatus.hidden = false;
   }, 12000);
 }
 
@@ -352,6 +384,8 @@ function resetLetter() {
   sealedEnvelope.disabled = false;
   sealedEnvelope.inert = false;
   sealedEnvelope.setAttribute("aria-expanded", "false");
+  sealedEnvelope.removeAttribute("aria-busy");
+  letterReturn.disabled = false;
   letterInvitation.hidden = false;
   letterInvitation.inert = false;
   letterInvitation.removeAttribute("aria-hidden");
@@ -387,6 +421,9 @@ async function openSealedLetter() {
 
   storyState.isOpeningLetter = true;
   sealedEnvelope.disabled = true;
+  sealedEnvelope.setAttribute("aria-expanded", "true");
+  sealedEnvelope.setAttribute("aria-busy", "true");
+  letterReturn.disabled = true;
   letterContinue.disabled = true;
   letterJourney.classList.add("is-opening");
   arrivalStatus.textContent = getContentText(
@@ -396,6 +433,12 @@ async function openSealedLetter() {
 
   await wait(prefersReducedMotion() ? 0 : 320);
   letterPaper.hidden = false;
+  const revealElements = letterPaper.querySelectorAll(
+    ".letter-greeting, .letter-main-message, .letter-closing, .letter-final-sentence, .letter-signature, .letter-sender",
+  );
+  revealElements.forEach((element, index) => {
+    element.style.setProperty("--reveal-delay", `${Math.min(index * 45, 420)}ms`);
+  });
   letterJourney.classList.add("is-emerging");
   await new Promise((resolve) => window.requestAnimationFrame(resolve));
   await wait(prefersReducedMotion() ? 0 : 300);
@@ -406,6 +449,8 @@ async function openSealedLetter() {
 
   await wait(prefersReducedMotion() ? 0 : 700);
   storyState.isOpeningLetter = false;
+  sealedEnvelope.removeAttribute("aria-busy");
+  letterReturn.disabled = false;
   letterPaper.focus({ preventScroll: true });
   updateLetterReadProgress();
   if (letterContinue.disabled) {
@@ -468,6 +513,12 @@ function wait(duration) {
 }
 
 async function transitionToSignature() {
+  if (storyState.isOpeningLetter) {
+    await wait(prefersReducedMotion() ? 50 : 800);
+  }
+  if (storyState.isTransitioning) {
+    await wait(prefersReducedMotion() ? 50 : 900);
+  }
   if (
     storyState.isTransitioning
     || storyState.isOpeningLetter
@@ -518,6 +569,32 @@ async function transitionToSignature() {
     "ui.status.signatureComplete",
     "Gerryl's handwritten signature is complete.",
   );
+
+  if (!prefersReducedMotion()) {
+    await wait(1200);
+    signatureLetter.classList.add("is-folding");
+    await wait(1050);
+  }
+
+  signatureScene.hidden = true;
+  signatureScene.inert = true;
+  endingScene.hidden = false;
+  endingScene.inert = true;
+  window.requestAnimationFrame(() => {
+    endingScene.classList.add("is-visible");
+  });
+
+  await wait(prefersReducedMotion() ? 0 : 900);
+  endingEnvelope.classList.add("is-closing");
+  await wait(prefersReducedMotion() ? 0 : 1200);
+  endingEnvelope.classList.add("is-sealed");
+  endingMessage.classList.add("is-visible");
+  endingScene.inert = false;
+  endingScene.classList.add("is-finished");
+  endingMessage.setAttribute("tabindex", "-1");
+  endingMessage.focus({ preventScroll: true });
+  signatureLetter.classList.remove("is-folding", "is-visible");
+  signatureInk.classList.remove("is-signing");
   storyState.isTransitioning = false;
 }
 
@@ -550,36 +627,36 @@ function openObject(objectId, button) {
     `interactiveObjects.${contentKey}.description`,
     `[Add a description of this interactive object in js/content.js]`,
   );
+  revealMessage.textContent = getContentText(
+    `hiddenMessages.${contentKey}`,
+    `[Add a hidden message for ${label} in js/content.js]`,
+  );
   const isMusicBox = objectId === "music-box";
-  spotifyNowPlaying.hidden = !isMusicBox;
-  objectReveal.classList.toggle("object-reveal--music", isMusicBox);
+  youtubePlayerCard.hidden = !isMusicBox;
+  objectReveal.classList.toggle("object-reveal--music-box", isMusicBox);
   if (isMusicBox) {
-    const trackUrl = getContentText(
-      "interactiveObjects.musicBox.spotify.trackUrl",
-      "https://open.spotify.com/track/4LRPiXqCikLlN15c3yImP7",
+    const trackTitle = getContentText("interactiveObjects.musicBox.youtube.title", "her");
+    const trackArtist = getContentText("interactiveObjects.musicBox.youtube.artist", "JVKE");
+    const coverUrl = findContentValue("interactiveObjects.musicBox.youtube.coverUrl");
+
+    youtubeTrack.replaceChildren(
+      document.createTextNode(`${trackTitle} `),
+      Object.assign(document.createElement("span"), { textContent: "·" }),
+      document.createTextNode(` ${trackArtist}`),
     );
-    const coverUrl = findContentValue("interactiveObjects.musicBox.spotify.coverUrl");
-    const hasCover = typeof coverUrl === "string" && Boolean(coverUrl.trim());
-    spotifyFallback.textContent = getContentText(
-      "interactiveObjects.musicBox.spotify.fallbackMessage",
-      "Spotify couldn't load. Listen to the full track on Spotify.",
-    );
-    spotifyOpenLabel.textContent = getContentText(
-      "interactiveObjects.musicBox.spotify.openLabel",
-      "Listen on Spotify",
-    );
-    spotifyOpenLink.href = trackUrl;
-    spotifyArtwork.alt = `Cover art for ${revealTitle.textContent} by ${revealDescription.textContent}`;
-    spotifyArtwork.removeAttribute("src");
-    spotifyArtwork.hidden = !hasCover;
-    spotifyArtworkFallback.hidden = Boolean(hasCover);
-    if (hasCover) {
-      spotifyArtwork.src = coverUrl;
+    if (typeof coverUrl === "string" && coverUrl.trim()) {
+      youtubeArtwork.src = coverUrl;
+      youtubeArtwork.hidden = false;
+    } else {
+      youtubeArtwork.removeAttribute("src");
+      youtubeArtwork.hidden = true;
     }
-    spotifyFallback.hidden = true;
+    if (youtubeFallbackLink) {
+      youtubeFallbackLink.href = `https://www.youtube.com/watch?v=${encodeURIComponent(youtubeVideoId)}`;
+    }
   }
   objectReveal.showModal();
-  if (isMusicBox) loadSpotifyPlayer();
+  if (isMusicBox) loadYouTubePlayer();
 }
 
 function closeObjectReveal() {
@@ -616,20 +693,22 @@ objectReveal.addEventListener("cancel", () => {
 });
 
 objectReveal.addEventListener("close", () => {
-  clearTimeout(spotifyApiTimeout);
-  spotifyApiTimeout = null;
-  if (!spotifyIframeApi) isSpotifyApiLoading = false;
-  if (spotifyController) {
-    spotifyController.pause();
-    spotifyController.destroy();
-    spotifyController = null;
+  clearTimeout(youtubeApiTimeout);
+  youtubeApiTimeout = null;
+  if (!window.YT?.Player) isYouTubeApiLoading = false;
+  if (youtubeProgressTimer !== null) {
+    clearInterval(youtubeProgressTimer);
+    youtubeProgressTimer = null;
   }
-  spotifyEmbed.replaceChildren();
-  resetSpotifyPlayback();
-  spotifyStatus.hidden = true;
-  spotifyFallback.hidden = true;
-  spotifyNowPlaying.hidden = true;
-  objectReveal.classList.remove("object-reveal--music");
+  if (youtubePlayer) {
+    youtubePlayer.destroy();
+    youtubePlayer = null;
+  }
+  youtubeEmbed.replaceChildren();
+  resetYouTubePlayback();
+  youtubeStatus.hidden = true;
+  youtubePlayerCard.hidden = true;
+  objectReveal.classList.remove("object-reveal--music-box");
 
   const returnTarget = objectToReturnTo;
   objectToReturnTo = null;
@@ -650,29 +729,23 @@ objectReveal.addEventListener("close", () => {
   returnTarget.focus({ preventScroll: true });
 });
 
-spotifyProgress.addEventListener("input", () => {
-  const position = Number(spotifyProgress.value);
-  spotifyProgress.style.setProperty(
+youtubeProgress.addEventListener("input", () => {
+  const position = Number(youtubeProgress.value);
+  youtubeProgress.style.setProperty(
     "--progress",
-    `${spotifyDuration ? (position / spotifyDuration) * 100 : 0}%`,
+    `${youtubeDuration ? (position / youtubeDuration) * 100 : 0}%`,
   );
-  spotifyTime.textContent = `${formatPlaybackTime(position)} / ${formatPlaybackTime(spotifyDuration)}`;
+  youtubeTime.textContent = `${formatPlaybackTime(position)} / ${formatPlaybackTime(youtubeDuration)}`;
 });
 
-spotifyProgress.addEventListener("change", () => {
-  if (spotifyController && spotifyDuration) {
-    const position = Number(spotifyProgress.value);
-    spotifyController.seek(Math.round(position / 1000));
+youtubeProgress.addEventListener("change", () => {
+  if (youtubePlayer && youtubeDuration) {
+    youtubePlayer.seekTo(Number(youtubeProgress.value), true);
   }
 });
 
 objectReveal.addEventListener("click", (event) => {
   if (event.target === objectReveal) closeObjectReveal();
-});
-
-spotifyArtwork.addEventListener("error", () => {
-  spotifyArtwork.hidden = true;
-  spotifyArtworkFallback.hidden = false;
 });
 
 document.addEventListener("keydown", (event) => {

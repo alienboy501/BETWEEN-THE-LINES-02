@@ -9,9 +9,9 @@
       content="Between the Lines — a Christmas 2026 friendship experience."
     >
     <title>Between the Lines — Christmas 2026</title>
-    <link rel="stylesheet" href="css/style.css?v=20261221-music-3">
-    <script src="js/content.js?v=20261221-music-3" defer></script>
-    <script src="js/script.js?v=20261221-music-3" defer></script>
+    <link rel="stylesheet" href="css/style.css?v=youtube-player-1">
+    <script src="js/content.js?v=youtube-player-1" defer></script>
+    <script src="js/script.js?v=youtube-player-1" defer></script>
   </head>
   <body>
     <main class="opening" id="opening">
@@ -171,53 +171,64 @@
         </div>
       </section>
 
-      <dialog class="object-reveal" id="object-reveal" aria-labelledby="reveal-title" aria-describedby="reveal-description">
+      <section class="ending-scene" id="ending-scene" aria-labelledby="ending-message" hidden inert>
+        <div class="ending-particles" aria-hidden="true">
+          <span></span><span></span><span></span><span></span><span></span>
+          <span></span><span></span><span></span><span></span>
+        </div>
+        <div class="closing-envelope" aria-hidden="true">
+          <span class="closing-envelope__body"></span>
+          <span class="closing-envelope__flap"></span>
+          <span class="closing-envelope__seal">✶</span>
+        </div>
+        <p class="ending-message" id="ending-message" data-content-key="chapters.signature.finalMessage" data-content-fallback="Until our stories meet again.">Until our stories meet again.</p>
+      </section>
+
+      <dialog class="object-reveal" id="object-reveal" aria-labelledby="reveal-title" aria-describedby="reveal-description reveal-message">
         <div class="object-reveal__content">
-          <div class="spotify-now-playing" id="spotify-now-playing" hidden>
-            <div class="spotify-now-playing__header">
-              <span class="spotify-now-playing__eyebrow" id="reveal-object"></span>
-              <span class="spotify-now-playing__brand">
-                <span class="spotify-now-playing__brand-mark" aria-hidden="true"></span>
-                Spotify
+          <p class="object-reveal__eyebrow" id="reveal-object"></p>
+          <h2 id="reveal-title"></h2>
+          <p class="object-reveal__description" id="reveal-description"></p>
+          <section class="youtube-player" id="youtube-player" aria-label="YouTube music player" hidden>
+            <div class="youtube-player__header">
+              <span class="youtube-player__brand">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <rect x="1" y="4" width="22" height="16" rx="5" />
+                  <path d="m10 8 6 4-6 4z" />
+                </svg>
+                YouTube
               </span>
+              <span class="youtube-player__now-playing" aria-live="polite" aria-atomic="true">Ready to play</span>
             </div>
-            <div class="spotify-now-playing__layout">
-              <div class="spotify-now-playing__artwork">
-                <img class="spotify-now-playing__cover" id="spotify-artwork" alt="" decoding="async">
-                <div class="spotify-now-playing__artwork-fallback" id="spotify-artwork-fallback" aria-hidden="true" hidden>
-                  <span>BTL</span>
-                </div>
-              </div>
-              <div class="spotify-now-playing__track">
-                <p class="spotify-now-playing__context">A song for the quiet moments</p>
-                <h2 class="spotify-now-playing__title" id="reveal-title"></h2>
-                <p class="spotify-now-playing__artist" id="reveal-description"></p>
-              </div>
-              <div class="spotify-now-playing__embed" id="spotify-embed"></div>
-              <p class="spotify-now-playing__status" id="spotify-status" role="status" hidden></p>
-              <div class="spotify-player__controls" role="group" aria-label="Track progress">
-                <label class="sr-only" for="spotify-progress">Track progress</label>
-                <input
-                  class="spotify-player__progress"
-                  id="spotify-progress"
-                  type="range"
-                  min="0"
-                  max="0"
-                  value="0"
-                  step="1"
-                  aria-valuetext="Playback duration unavailable"
-                  disabled
-                >
-                <span class="spotify-player__time" id="spotify-time" aria-live="off">--:-- / --:--</span>
-              </div>
-              <p class="spotify-now-playing__fallback" id="spotify-fallback" role="status" hidden>
-                Spotify couldn't load. Listen to the full track on Spotify.
-              </p>
-              <a class="spotify-now-playing__full-track" id="spotify-open-link" href="https://open.spotify.com/track/4LRPiXqCikLlN15c3yImP7" target="_blank" rel="noopener noreferrer">
-                <span id="spotify-open-label">Listen on Spotify</span><span aria-hidden="true">↗</span>
-              </a>
+            <div class="youtube-player__track-row">
+              <img class="youtube-player__artwork" id="youtube-artwork" alt="" hidden>
+              <p class="youtube-player__track" id="youtube-track">As It Was <span>·</span> Harry Styles</p>
             </div>
-          </div>
+            <div class="youtube-player__embed" id="youtube-embed"></div>
+            <p class="youtube-player__status" id="youtube-status" role="status" hidden></p>
+            <div class="youtube-player__controls" role="group" aria-label="Track progress">
+              <label class="sr-only" for="youtube-progress">Track progress</label>
+              <input
+                class="youtube-player__progress"
+                id="youtube-progress"
+                type="range"
+                min="0"
+                max="0"
+                value="0"
+                step="1"
+                aria-valuetext="Playback duration unavailable"
+                disabled
+              >
+              <span class="youtube-player__time" id="youtube-time" aria-live="off">--:-- / --:--</span>
+            </div>
+            <a
+              class="youtube-player__fallback"
+              href="https://www.youtube.com/watch?v=H5v3kku4y6Q"
+              target="_blank"
+              rel="noopener noreferrer"
+            >Watch the full track on YouTube <span aria-hidden="true">↗</span></a>
+          </section>
+          <p class="object-reveal__message" id="reveal-message"></p>
           <button class="object-reveal__return" type="button" autofocus data-content-key="ui.dialogReturn" data-content-fallback="Return to the room">Return to the room</button>
         </div>
       </dialog>

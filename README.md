@@ -1,6 +1,6 @@
 # Between the Lines
 
-Between the Lines is a small, cinematic Christmas friendship experience. Visitors enter a quiet winter scene, explore a Christmas room, open a letter and music box, and can continue to a final handwritten SVG signature reveal.
+Between the Lines is a small, cinematic Christmas friendship experience. Visitors enter a quiet winter scene, explore a Christmas room, open a letter and music box, then continue through a handwritten SVG signature reveal to a final closing scene.
 
 The site is built as a static website. It has no server-side application, package manager dependencies, or compilation step.
 
@@ -79,10 +79,11 @@ The implemented visitor path is:
 2. **The Little Things:** The Christmas room offers an envelope and a music box.
 3. **Christmas Letter:** Selecting the room envelope leads to a sealed envelope. Opening it reveals the letter; the reader can scroll and continue after reaching its end, or return to the room.
 4. **The Signature:** Continuing from the end of the letter transitions to the final message and animated SVG signature.
+5. **The Ending:** The signature folds into a closing envelope before the final message settles into the scene.
 
 The music box opens a native modal dialog. It can be dismissed with its return button, Escape, or the dialog backdrop; focus returns to the object that opened it.
 
-The music box uses Spotify’s official player, artwork, and track link. Playback may be a preview depending on the listener’s account and Spotify’s availability; any duration or seeking Spotify supports is shown within its player. The project contains no separate full-length audio file, so **Listen on Spotify** is the route to the complete track when available. The artwork URL and player links are configured under `interactiveObjects.musicBox.spotify` in `js/content.js`.
+The music box uses YouTube’s official IFrame Player API and controls. The configured video is **As It Was** by Harry Styles; playback starts only when the visitor presses play. The player displays progress and seeking, and provides a direct YouTube link if embedded playback is unavailable. Track details and artwork are configured under `interactiveObjects.musicBox.youtube` in `js/content.js`.
 
 The Unwritten Pages/journal has placeholder data in `js/content.js`, but it does not currently have a rendered scene or a navigation path. It is not part of the visitor flow.
 
@@ -91,15 +92,16 @@ The Unwritten Pages/journal has placeholder data in `js/content.js`, but it does
 | Feature | File(s) | Notes |
 | --- | --- | --- |
 | Christmas letter and music-box wording | `js/content.js` | Update the existing content values. Keep the letter wording and paragraph order intentional. |
-| Music-box artwork and Spotify links | `js/content.js` | Keep the official artwork, embed, and full-track URL together under `interactiveObjects.musicBox.spotify`. |
+| Music-box artwork and YouTube track details | `js/content.js` | Keep the artwork, video ID, and accessible player label together under `interactiveObjects.musicBox.youtube`. |
 | Opening and chapter copy, labels, and status messages | `js/content.js` | Text and accessible labels are keyed under `opening`, `chapters`, `interactiveObjects`, `hiddenMessages`, and `ui`. |
-| Page structure and scene markup | `index.html` | Contains the opening, room, letter, signature, and music-box dialog. Keep IDs referenced by JavaScript and ARIA attributes consistent. |
+| Page structure and scene markup | `index.html` | Contains the opening, room, letter, signature, ending, and music-box dialog. Keep IDs referenced by JavaScript and ARIA attributes consistent. |
 | Snow, distant lights, fireplace glow, and room artwork styling | `css/style.css` | The atmospheric layers and CSS keyframes are near the start of the stylesheet; the room scene and object styles follow. Room illustrations are inline SVG in `index.html`. |
 | Sealed-envelope appearance and opening animation | `css/style.css` and `js/script.js` | CSS controls the flap, seal, and paper presentation. JavaScript controls the opening sequence and when the letter becomes available. |
 | Letter reading progress and return behavior | `js/script.js` | The Continue button is enabled when the paper fits without scrolling or the reader reaches its end. |
 | Scene transitions and interaction state | `js/script.js` | `transitionToChapter`, `transitionToChristmasLetter`, `returnToLittleThings`, and `transitionToSignature` manage the implemented journey. |
 | Handwritten signature shape | `index.html` | The signature is an inline SVG `<path>` with an accessible SVG title. Edit the path only if you intend to change the signature artwork. |
 | Signature reveal timing and stroke animation | `js/script.js` and `css/style.css` | JavaScript sequences the reveal; the `signature-write` CSS animation draws the SVG path. The displayed SVG accessible name is also in `index.html`. |
+| Final fold-to-envelope ending | `index.html`, `js/script.js`, and `css/style.css` | The markup provides the ending scene, JavaScript sequences the fold and closing envelope, and CSS animates the fold, seal, and final message. |
 | Responsive layouts | `css/style.css` | Review the media queries near the end of the file, including small-width, tablet, short-height, and reduced-motion rules. |
 | Accessibility and motion preferences | `index.html`, `js/script.js`, `css/style.css` | Semantic sections and controls, ARIA labels/status, focus restoration, `inert` scene handling, visible focus styles, and reduced-motion handling are implemented across these files. |
 
@@ -124,7 +126,7 @@ After changing a scene or interaction, verify both keyboard use and the reduced-
 ## Check changes before deployment
 
 1. Make a change on a working branch or in a reviewed working tree.
-2. Run the local preview and follow the complete implemented path: opening, room, music box, envelope, full letter, return, and signature.
+2. Run the local preview and follow the complete implemented path: opening, room, music box, envelope, full letter, return, signature, and ending.
 3. Check keyboard navigation, focus visibility, Escape handling, and reduced-motion behavior.
 4. Check for horizontal overflow and clipped text at narrow mobile, tablet, and desktop sizes.
 5. Inspect the browser console and Network panel for errors or failed CSS/JavaScript requests.
