@@ -1163,7 +1163,8 @@ h1 span {
 .letter-paper .letter-closing,
 .letter-paper .letter-final-sentence,
 .letter-paper .letter-signature,
-.letter-paper .letter-sender {
+.letter-paper .letter-sender,
+.letter-paper .letter-sender-name {
   animation: letter-line-arrive 300ms ease both;
   color: #392c23;
   line-height: 1.8;
@@ -1184,7 +1185,8 @@ h1 span {
 
 .letter-journey.is-open .letter-final-sentence,
 .letter-journey.is-open .letter-signature,
-.letter-journey.is-open .letter-sender {
+.letter-journey.is-open .letter-sender,
+.letter-journey.is-open .letter-sender-name {
   animation-delay: 180ms;
 }
 
@@ -1233,6 +1235,13 @@ h1 span {
   color: #591e2b !important;
   font-family: "Segoe Print", "Bradley Hand", "Apple Chancery", cursive;
   font-size: clamp(16px, 3.2vw, 19px);
+}
+
+.letter-sender-name {
+  margin: 8px 0 0;
+  color: #591e2b !important;
+  font-family: "Segoe Print", "Bradley Hand", "Apple Chancery", cursive;
+  font-size: clamp(17px, 3.4vw, 20px);
 }
 
 .letter-footer {
